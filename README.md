@@ -1,88 +1,164 @@
-# Gestión de inmuebles
+# Gestión de Inmuebles
 
-Aplicación de escritorio para registrar y administrar apartamentos y casas. Permite crear, consultar, editar y eliminar inmuebles, asociarlos con propietarios existentes y cambiar el tipo de inmueble conservando el CHIP.
+Aplicación de escritorio desarrollada en Java para administrar inmuebles residenciales. Permite registrar, consultar, actualizar y eliminar casas y apartamentos, asociarlos con propietarios existentes y gestionar sus características mediante una interfaz gráfica.
+
+El sistema implementa arquitectura hexagonal y persistencia relacional utilizando JDBC y H2.
 
 ## Tecnologías
 
-- Java 21.
-- JavaFX para la interfaz de escritorio.
-- Maven para dependencias, compilación y ejecución.
-- H2 en modo archivo para conservar datos entre ejecuciones.
-- JDBC puro para la persistencia; no se utiliza ORM.
-- JUnit 5 para pruebas unitarias y de persistencia.
+- **Java 21:** lógica de negocio y desarrollo de la aplicación.
+- **JavaFX:** interfaz gráfica de escritorio.
+- **Maven 3.9+:** gestión de dependencias, compilación y ejecución.
+- **JDBC:** conexión y operaciones con la base de datos.
+- **H2:** motor de base de datos relacional.
+- **SQL:** definición del esquema y consultas.
+- **JUnit 5:** pruebas unitarias y de persistencia.
 
-## Requisitos e instalación
+## Funcionalidades
 
-Instala un JDK 21 o superior y Maven 3.9 o superior. Desde la raíz del proyecto, descarga dependencias y compila con:
+- **Registro:** creación de casas y apartamentos con validación de CHIP, datos obligatorios y propietario.
+- **Consulta:** visualización de los inmuebles registrados en una tabla general.
+- **Actualización:** modificación de atributos comunes y específicos de cada tipo de inmueble.
+- **Eliminación:** eliminación del inmueble seleccionado sin afectar al propietario asociado.
+- **Gestión de propietarios:** consulta de propietarios existentes para asociarlos a los inmuebles.
+- **Gestión de casas:** registro de sótanos opcionales, incluyendo área y tipo de uso.
+- **Conversión de inmuebles:** cambio entre casa y apartamento conservando el CHIP y gestionando los registros dependientes.
+
+## Arquitectura hexagonal
+
+El proyecto utiliza el patrón arquitectónico **Ports & Adapters**, separando las reglas del dominio, los casos de uso y los mecanismos externos de interfaz y persistencia.
+
+| Capa | Responsabilidad |
+|---|---|
+| Dominio | Entidades, modelos, enumeraciones y excepciones del negocio. |
+| Aplicación | Casos de uso, DTO y contratos de entrada y salida. |
+| Adaptadores de entrada | Interfaz gráfica y controladores desarrollados con JavaFX. |
+| Adaptadores de salida | Persistencia mediante JDBC, conexiones e inicialización de la base de datos. |
+| Configuración | Inicialización y conexión manual de dependencias. |
+
+La aplicación utiliza inyección manual de dependencias. El dominio no depende directamente de JavaFX ni de H2.
+
+## Estructura del proyecto
+
+```text
+PYT-INMUEBLE-SW2-NUEVO/
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── inmuebles/
+│   │   │       ├── dominio/
+│   │   │       │   ├── modelo/
+│   │   │       │   └── excepciones/
+│   │   │       ├── aplicacion/
+│   │   │       │   ├── puertos/
+│   │   │       │   │   ├── entrada/
+│   │   │       │   │   └── salida/
+│   │   │       │   ├── casos_uso/
+│   │   │       │   └── dto/
+│   │   │       ├── adaptadores/
+│   │   │       │   ├── entrada/
+│   │   │       │   │   └── javafx/
+│   │   │       │   └── salida/
+│   │   │       │       └── persistencia/
+│   │   │       └── configuracion/
+│   │   └── resources/
+│   │       └── esquema.sql
+│   └── test/
+│       └── java/
+│           └── inmuebles/
+│               ├── aplicacion/
+│               └── adaptadores/
+│                   └── salida/
+│                       └── persistencia/
+├── data/
+├── pom.xml
+├── .gitignore
+└── README.md
+```
+
+## Modelo de datos y persistencia
+
+La aplicación utiliza H2 en modo archivo para conservar la información entre ejecuciones.
+
+El esquema relacional contempla las siguientes tablas:
+
+- `PROPIETARIO`
+- `INMUEBLE`
+- `APARTAMENTO`
+- `CASA`
+- `SOTANO`
+
+La persistencia utiliza JDBC directamente, sin ORM. La jerarquía de inmuebles se implementa mediante una estrategia de herencia `JOINED`.
+
+Al iniciar la aplicación:
+
+- Se crea automáticamente el esquema definido en `src/main/resources/esquema.sql`.
+- Se insertan propietarios predeterminados de forma idempotente.
+- Se conserva la base de datos entre ejecuciones.
+
+La ubicación predeterminada de la base de datos es:
+
+```text
+./data/inmuebles.mv.db
+```
+
+## Pruebas
+
+El proyecto utiliza JUnit 5 para validar la lógica de aplicación y las operaciones de persistencia.
+
+Las pruebas de persistencia utilizan una base H2 en memoria, independiente de la base de datos de desarrollo, evitando modificar los datos almacenados durante las pruebas.
+
+## Instalación y ejecución
+
+### Requisitos
+
+- JDK 21 o superior.
+- Maven 3.9 o superior.
+
+### Compilar e instalar dependencias
+
+Desde la raíz del repositorio:
 
 ```bash
 mvn clean install
 ```
 
-## Base de datos
-
-Al iniciar la aplicación, se crea automáticamente el esquema definido en `src/main/resources/esquema.sql` y se insertan los propietarios predeterminados de forma idempotente. La base de datos se guarda en `./data/inmuebles.mv.db`; no se elimina al iniciar.
-
-Valores predeterminados: URL `jdbc:h2:file:./data/inmuebles;DB_CLOSE_ON_EXIT=FALSE`, usuario `sa` y contraseña vacía. Se pueden cambiar mediante las variables de entorno `INMUEBLES_DB_URL`, `INMUEBLES_DB_USER` e `INMUEBLES_DB_PASSWORD`.
-
-En PowerShell, por ejemplo:
-
-```powershell
-$env:INMUEBLES_DB_URL = "jdbc:h2:file:./data/inmuebles;DB_CLOSE_ON_EXIT=FALSE"
-$env:INMUEBLES_DB_USER = "sa"
-$env:INMUEBLES_DB_PASSWORD = ""
-```
-
-La inicialización crea las tablas `PROPIETARIO`, `INMUEBLE`, `APARTAMENTO`, `CASA` y `SOTANO`. Los propietarios iniciales son Camila Torres (`10000001`), Andres Gomez (`10000002`) y Valentina Rojas (`10000003`).
-
-## Ejecución y pruebas
-
-Inicia la aplicación desde la raíz del proyecto:
+### Ejecutar la aplicación
 
 ```bash
 mvn javafx:run
 ```
 
-Ejecuta las pruebas automatizadas con:
+### Ejecutar las pruebas
 
 ```bash
 mvn test
 ```
 
-Las pruebas usan una base H2 en memoria, separada de la base de desarrollo.
+## Configuración de la base de datos
 
-## Operaciones disponibles
+La conexión puede configurarse mediante variables de entorno:
 
-- **Crear:** registra una casa o apartamento y valida CHIP, datos obligatorios y propietario.
-- **Consultar:** carga la tabla general de inmuebles.
-- **Actualizar:** modifica los datos comunes o específicos. Permite cambiar entre casa y apartamento en una transacción.
-- **Eliminar:** elimina el inmueble seleccionado y sus filas dependientes, sin eliminar al propietario.
-- **Listar propietarios:** consulta propietarios existentes para seleccionarlos en el formulario. No incluye administración CRUD de propietarios.
+| Variable | Descripción |
+|---|---|
+| `INMUEBLES_DB_URL` | URL de conexión JDBC. |
+| `INMUEBLES_DB_USER` | Usuario de la base de datos. |
+| `INMUEBLES_DB_PASSWORD` | Contraseña de la base de datos. |
 
-En las casas, el sótano es opcional y admite área y tipo de uso. Los cambios de subtipo conservan el CHIP; al convertir una casa en apartamento, se elimina también su sótano.
+Ejemplo en PowerShell:
 
-## Estructura del proyecto
+```powershell
+$env:INMUEBLES_DB_URL = "jdbc:h2:file:./data/inmuebles;DB_CLOSE_ON_EXIT=FALSE"
+$env:INMUEBLES_DB_USER = "sa"
+$env:INMUEBLES_DB_PASSWORD = ""
 
-```text
-src/
-├── main/
-│   ├── java/inmuebles/
-│   │   ├── dominio/
-│   │   │   ├── modelo/              # Entidades y enumeraciones
-│   │   │   └── excepciones/         # Errores de dominio
-│   │   ├── aplicacion/
-│   │   │   ├── puertos/entrada/     # Contratos para los casos de uso
-│   │   │   ├── puertos/salida/      # Contratos de persistencia
-│   │   │   ├── casos_uso/           # Lógica de aplicación
-│   │   │   └── dto/                 # Datos de entrada y salida
-│   │   ├── adaptadores/
-│   │   │   ├── entrada/javafx/      # Vistas y controlador de interfaz
-│   │   │   └── salida/persistencia/ # JDBC, conexiones e inicialización
-│   │   └── configuracion/           # Inyección manual de dependencias
-│   └── resources/esquema.sql        # Esquema H2
-└── test/java/inmuebles/
-    ├── aplicacion/                  # Pruebas de casos de uso
-    └── adaptadores/salida/persistencia/ # Pruebas de integración H2
+mvn javafx:run
 ```
 
-## LINK DIAGRAMAS : https://github.com/felipeeetr/PYT-INMUEBLE-SW2-NUEVO/wiki
+## Diagramas y documentación
+
+Los diagramas de diseño del sistema se encuentran en la [Wiki del proyecto](https://github.com/felipeeetr/PYT-INMUEBLE-SW2-NUEVO/wiki).
+
+## Contexto
+
+Proyecto académico de Ingeniería de Sistemas enfocado en diseño de software, programación orientada a objetos, persistencia relacional, pruebas automatizadas y aplicación de arquitectura hexagonal en una aplicación de escritorio.
